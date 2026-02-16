@@ -94,20 +94,29 @@ const Chart = () => {
   const runRealisticStressTest = () => {
     const TOTAL_ORDERS = 1000000;
     let sent = 0;
+    let currentPrice = 500; // Start at midpoint
 
     const stream = () => {
-      const batchSize = Math.floor(Math.random() * 500) + 10; // Random burst sizes
+      const batchSize = Math.floor(Math.random() * 500) + 10;
       const batchBuffer = new Uint8Array(batchSize * 17);
       const view = new DataView(batchBuffer.buffer);
 
       for (let j = 0; j < batchSize; j++) {
         const offset = j * 17;
-        // Randomize quantity and simulate price walking
-        const qty = Math.floor(Math.random() * 500) + 1;
-        const price = 500 + Math.sin(sent / 1000) * 10; // Prices "wave" up and down
+
+        // Weird Distribution for Quantity:
+        // Squaring a random 0-1 value biases it heavily towards 0 (small orders),
+        // but multiplying by 1000 allows for rare large spikes.
+        const qty = Math.floor(Math.pow(Math.random(), 3) * 1000) + 1;
+
+        // Volatile Random Walk for Price:
+        // Price moves by a small amount, but occasionally jumps (volatility clustering)
+        const volatility = Math.random() > 0.95 ? 50 : 2; // Rare high volatility
+        const change = (Math.random() - 0.5) * volatility;
+        currentPrice = Math.max(1, Math.min(1000, currentPrice + change));
 
         view.setBigInt64(offset, BigInt(qty), false);
-        view.setBigInt64(offset + 8, BigInt(Math.floor(price)), false);
+        view.setBigInt64(offset + 8, BigInt(Math.floor(currentPrice)), false);
         view.setUint8(offset + 16, Math.random() > 0.5 ? 1 : 0);
       }
 
