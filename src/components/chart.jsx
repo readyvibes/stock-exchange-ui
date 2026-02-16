@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
 import { CDBContainer, CDBBtn } from 'cdbreact';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
@@ -13,23 +13,47 @@ const Chart = () => {
     isBuy: true
   });
 
-  const [data] = useState({
-    labels: ['Eating', 'Drinking', 'Sleeping', 'Designing', 'Coding', 'Cycling', 'Running'],
+  const [data, setData] = useState({
+    labels: [],
     datasets: [
       {
-        label: 'Buy Pressure',
+        label: 'Market Price',
         backgroundColor: 'rgba(71, 225, 167, 0.5)',
         borderColor: 'rgb(71, 225, 167)',
-        data: [65, 59, 90, 81, 56, 55, 40],
-      },
-      {
-        label: 'Sell Pressure',
-        backgroundColor: 'rgba(194, 116, 161, 0.5)',
-        borderColor: 'rgb(194, 116, 161)',
-        data: [28, 48, 40, 19, 96, 27, 100],
+        data: [],
+        fill: false,
+        tension: 0.1
       },
     ],
   });
+
+  useEffect(() => {
+    if (window.api?.onMarketUpdate) {
+      window.api.onMarketUpdate((price) => {
+        setData(prevData => {
+          const newLabels = [...prevData.labels, new Date().toLocaleTimeString()];
+          const newData = [...prevData.datasets[0].data, price];
+
+          // Keep only the last 20 data points
+          if (newLabels.length > 20) {
+            newLabels.shift();
+            newData.shift();
+          }
+
+          return {
+            ...prevData,
+            labels: newLabels,
+            datasets: [
+              {
+                ...prevData.datasets[0],
+                data: newData
+              }
+            ]
+          };
+        });
+      });
+    }
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;

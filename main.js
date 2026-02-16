@@ -40,10 +40,27 @@ const createWindow = () => {
   console.log(`Classpath: ${javaProjectPath}`);
 
   // Spawn Java Client
-  javaProcess = spawn(javaExe, ['-cp', javaProjectPath, 'org.exchange.Main']);
+      javaProcess = spawn(javaExe, ['-cp', javaProjectPath, 'org.exchange.Main']);
 
-  javaProcess.stdout.on('data', (data) => console.log(`Java: ${data}`));
-  javaProcess.stderr.on('data', (data) => console.error(`Java Error: ${data}`));
+      javaProcess.stdout.on('data', (data) => {
+        // data is a Buffer. Check if it's exactly 8 bytes (the price long)
+        if (data.length === 8) {
+          try {
+            // Read the 8-byte big-endian long from the Java stream
+            const price = data.readBigInt64BE(0);
+            win.webContents.send('market-update', Number(price));
+            return; // Exit early since we handled the binary price
+          } catch (e) {
+            console.error("Error parsing binary price:", e);
+          }
+        }
+
+        // Fallback for other logs (like connection messages)
+        const output = data.toString();
+        console.log(`Java: ${output}`);
+      });
+
+      javaProcess.stderr.on('data', (data) => console.error(`Java Error: ${data}`));
 };
 
 // IPC listener to send commands to Java's stdin
