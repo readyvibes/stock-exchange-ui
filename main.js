@@ -19,9 +19,6 @@ const createWindow = () => {
     }
   });
 
-  // OPEN DEVTOOLS to see the real error
-  win.webContents.openDevTools();
-
   // Ensure we are loading the correct built file
   win.loadFile(path.join(__dirname, 'dist', 'index.html')).catch(console.error);
 
