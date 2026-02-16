@@ -1,0 +1,29 @@
+# Dependency directories (can be re-installed via 'npm install')
+node_modules/
+
+# Build and distribution folders (output from packaging)
+dist/
+out/
+release-builds/
+
+# IDE specific files (shown in your .vscode folder)
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+.idea/
+
+# Log files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Operating System specific files
+.DS_Store
+Thumbs.db
+
+# Environment variables (for sensitive keys/configs)
+.env
+.env.local
