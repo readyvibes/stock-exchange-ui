@@ -10,19 +10,24 @@ let javaProcess;
 
 const createWindow = () => {
   const win = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1000,
+    height: 800,
     webPreferences: {
-      // Points to a preload script we'll create to bridge React and Electron
       preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
     }
-  })
+  });
 
-  win.loadFile('dist/index.html')
+  // OPEN DEVTOOLS to see the real error
+  win.webContents.openDevTools();
+
+  // Ensure we are loading the correct built file
+  win.loadFile(path.join(__dirname, 'dist', 'index.html')).catch(console.error);
 
   // Resolve the path to the Java project target/classes
   const javaProjectPath = path.join(
-    os.homedir(), 
+    os.homedir(),
     'IdeaProjects', 
     'StockExchangeSuite', 
     'StockExchangeClient', 
@@ -47,8 +52,8 @@ const createWindow = () => {
 // IPC listener to send commands to Java's stdin
 ipcMain.on('send-order', (event, order) => {
   if (javaProcess && javaProcess.stdin) {
-    const { id, qty, price, isBuy } = order;
-    const command = `SEND_ORDER,${id},${qty},${price},${isBuy}\n`;
+    const { qty, price, isBuy } = order;
+    const command = `SEND_ORDER,${qty},${price},${isBuy}\n`;
     javaProcess.stdin.write(command);
     console.log(`Sent to Java: ${command.trim()}`);
   }

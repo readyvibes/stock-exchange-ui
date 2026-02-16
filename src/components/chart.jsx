@@ -1,51 +1,113 @@
 import React, { useState } from 'react';
 import { Line } from 'react-chartjs-2';
-import { CDBContainer } from 'cdbreact';
+import { CDBContainer, CDBBtn } from 'cdbreact';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
 
 const Chart = () => {
+  const [showModal, setShowModal] = useState(false);
+  const [orderForm, setOrderForm] = useState({
+    qty: 100,
+    price: 500,
+    isBuy: true
+  });
+
   const [data] = useState({
     labels: ['Eating', 'Drinking', 'Sleeping', 'Designing', 'Coding', 'Cycling', 'Running'],
     datasets: [
       {
-        label: 'My First dataset',
-        backgroundColor: 'rgba(194, 116, 161, 0.5)',
-        borderColor: 'rgb(194, 116, 161)',
+        label: 'Buy Pressure',
+        backgroundColor: 'rgba(71, 225, 167, 0.5)',
+        borderColor: 'rgb(71, 225, 167)',
         data: [65, 59, 90, 81, 56, 55, 40],
       },
       {
-        label: 'My Second dataset',
-        backgroundColor: 'rgba(71, 225, 167, 0.5)',
-        borderColor: 'rgb(71, 225, 167)',
+        label: 'Sell Pressure',
+        backgroundColor: 'rgba(194, 116, 161, 0.5)',
+        borderColor: 'rgb(194, 116, 161)',
         data: [28, 48, 40, 19, 96, 27, 100],
       },
     ],
   });
 
-  const handlePlaceOrder = () => {
-    const orderData = {
-      id: Date.now(),
-      qty: 100,
-      price: 500,
-      isBuy: true
-    };
-    
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setOrderForm(prev => ({
+      ...prev,
+      [name]: name === 'isBuy' ? value === 'true' : Number(value)
+    }));
+  };
+
+  const submitOrder = () => {
     if (window.api?.sendOrder) {
-      window.api.sendOrder(orderData);
+      window.api.sendOrder(orderForm);
+      setShowModal(false);
     }
   };
 
   return (
     <CDBContainer>
-      <div className="d-flex justify-content-between align-items-center mt-5">
-        <h3>Line chart</h3>
-        <button className="btn btn-primary" onClick={handlePlaceOrder}>
-          Send Order
+      <div className="d-flex justify-content-between align-items-center mt-5 mb-3">
+        <h3>Market Overview</h3>
+        <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+          New Order
         </button>
       </div>
+
       <Line data={data} options={{ responsive: true }} />
+
+      {/* Manual Modal implementation to avoid CDBReact internal .split() error */}
+      {showModal && (
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">Place New Order</h5>
+                <button type="button" className="btn-close" onClick={() => setShowModal(false)}></button>
+              </div>
+              <div className="modal-body">
+                <div className="mb-3">
+                  <label className="form-label">Quantity</label>
+                  <input 
+                    type="number" 
+                    className="form-control"
+                    name="qty" 
+                    value={orderForm.qty} 
+                    onChange={handleInputChange} 
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label">Price</label>
+                  <input 
+                    type="number" 
+                    className="form-control"
+                    name="price" 
+                    value={orderForm.price} 
+                    onChange={handleInputChange} 
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label">Side</label>
+                  <select 
+                    className="form-select" 
+                    name="isBuy" 
+                    value={orderForm.isBuy} 
+                    onChange={handleInputChange}
+                  >
+                    <option value="true">Buy</option>
+                    <option value="false">Sell</option>
+                  </select>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
+                <button className="btn btn-success" onClick={submitOrder}>Send to Exchange</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </CDBContainer>
   );
 };
