@@ -47,12 +47,20 @@ const createWindow = () => {
 };
 
 // IPC listener to send commands to Java's stdin
-ipcMain.on('send-order', (event, order) => {
+ipcMain.on('send-order', (event, data) => {
   if (javaProcess && javaProcess.stdin) {
-    const { qty, price, isBuy } = order;
-    const command = `SEND_ORDER,${qty},${price},${isBuy}\n`;
-    javaProcess.stdin.write(command);
-    console.log(`Sent to Java: ${command.trim()}`);
+    if (data instanceof Uint8Array || Buffer.isBuffer(data)) {
+      // If it's a batch buffer, write it directly
+      javaProcess.stdin.write(Buffer.from(data));
+    } else {
+      // If it's a single order object
+      const { qty, price, isBuy } = data;
+      const buf = Buffer.allocUnsafe(17);
+      buf.writeBigInt64BE(BigInt(qty), 0);
+      buf.writeBigInt64BE(BigInt(price), 8);
+      buf.writeInt8(isBuy ? 1 : 0, 16);
+      javaProcess.stdin.write(buf);
+    }
   }
 });
 

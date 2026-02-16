@@ -46,12 +46,36 @@ const Chart = () => {
     }
   };
 
+  const runStressTest = () => {
+    const TOTAL_ORDERS = 1000000;
+    const BATCH_SIZE = 10000;
+
+    for (let i = 0; i < TOTAL_ORDERS; i += BATCH_SIZE) {
+      const batchBuffer = new Uint8Array(BATCH_SIZE * 17);
+      const view = new DataView(batchBuffer.buffer);
+
+      for (let j = 0; j < BATCH_SIZE; j++) {
+        const offset = j * 17;
+        // Use BigInts and correct offsets
+        view.setBigInt64(offset, BigInt(100), false);      
+        view.setBigInt64(offset + 8, BigInt(500), false);  
+        view.setUint8(offset + 16, i % 2 === 0 ? 1 : 0);   
+      }
+
+      window.api.sendOrder(batchBuffer);
+    }
+    console.log("Finished sending 1M orders.");
+  };
+
   return (
     <CDBContainer>
       <div className="d-flex justify-content-between align-items-center mt-5 mb-3">
         <h3>Market Overview</h3>
         <button className="btn btn-primary" onClick={() => setShowModal(true)}>
           New Order
+        </button>
+        <button className="btn btn-danger ms-2" onClick={runStressTest}>
+          Run UI Stress Test
         </button>
       </div>
 
