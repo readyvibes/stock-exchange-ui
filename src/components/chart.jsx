@@ -67,6 +67,38 @@ const Chart = () => {
     console.log("Finished sending 1M orders.");
   };
 
+  const runRealisticStressTest = () => {
+    const TOTAL_ORDERS = 1000000;
+    let sent = 0;
+
+    const stream = () => {
+      const batchSize = Math.floor(Math.random() * 500) + 10; // Random burst sizes
+      const batchBuffer = new Uint8Array(batchSize * 17);
+      const view = new DataView(batchBuffer.buffer);
+
+      for (let j = 0; j < batchSize; j++) {
+        const offset = j * 17;
+        // Randomize quantity and simulate price walking
+        const qty = Math.floor(Math.random() * 500) + 1;
+        const price = 500 + Math.sin(sent / 1000) * 10; // Prices "wave" up and down
+
+        view.setBigInt64(offset, BigInt(qty), false);
+        view.setBigInt64(offset + 8, BigInt(Math.floor(price)), false);
+        view.setUint8(offset + 16, Math.random() > 0.5 ? 1 : 0);
+      }
+
+      window.api.sendOrder(batchBuffer);
+      sent += batchSize;
+
+      if (sent < TOTAL_ORDERS) {
+        // Wait a random "micro-pause" between 0 and 5ms
+        setTimeout(stream, Math.random() * 5);
+      }
+    };
+
+    stream();
+  };
+
   return (
     <CDBContainer>
       <div className="d-flex justify-content-between align-items-center mt-5 mb-3">
@@ -75,6 +107,9 @@ const Chart = () => {
           New Order
         </button>
         <button className="btn btn-danger ms-2" onClick={runStressTest}>
+          Run UI Stress Test
+        </button>
+        <button className="btn btn-danger ms-2" onClick={runRealisticStressTest}>
           Run UI Stress Test
         </button>
       </div>
